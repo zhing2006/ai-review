@@ -58,7 +58,7 @@ Ask the agent directly or explicitly invoke the skill: Claude Code and AGY use `
 
 Local review uses the first available backend in this order:
 
-1. [Cindy collaboration](skills/ai-review/references/orchestration/executor-cindy.md) reuses available team reviewers, creates missing slots with the team model defaults and leaves borrowed reviewers open.
+1. [Cindy collaboration](skills/ai-review/references/orchestration/executor-cindy.md) creates reviewers for this review and reuses them for retries and confirmation rounds. Across connected locations and available plugin engines, it prefers a different-family flagship, tries other different-family models next and uses the implementer's exact model last. It reports any same-family fallback.
 2. [Orca multi-window](skills/ai-review/references/orchestration/executor-orca.md) dispatches to reviewer panes and matches task and dispatch receipts.
 3. [Generic SubAgents](skills/ai-review/references/orchestration/executor-subagent.md) spawns independent reviewers using the host's native worker interface.
 

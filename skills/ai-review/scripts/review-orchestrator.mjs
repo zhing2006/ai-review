@@ -294,6 +294,8 @@ async function command(action, v) {
   try {
     await lock.writeFile(String(process.pid));
     const run = await readJSON(file);
+    // After adjudication, settlement records repairs against the reviewed revision.
+    if (!run.report && await fingerprint(run.plan) !== run.fingerprint) throw new Error('Targets changed during review; discard stale results and prepare a fresh round');
     if (action === 'settle') {
       settle(run, v.detail || await readJSON(v.outcome));
       await atomic(file, run);
@@ -301,7 +303,6 @@ async function command(action, v) {
     }
     if (run.outcome) throw new Error('Review closed or awaiting a confirmation round; read status');
     if (run.report) throw new Error('Round already finalized; read status or prepare a confirmation round');
-    if (await fingerprint(run.plan) !== run.fingerprint) throw new Error('Targets changed during review; discard stale results and prepare a fresh round');
     const job = run.jobs.find(j => j.id === v.job);
     if (action === 'finalize') run.report = adjudicate(run, v.decisions ? await readJSON(v.decisions) : []);
     else {

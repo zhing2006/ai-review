@@ -102,7 +102,6 @@ function Get-Tree([string]$Dir) {
     $pending.Push($Dir)
     while ($pending.Count) {
         foreach ($entry in Get-ChildItem -Force -LiteralPath $pending.Pop()) {
-            if ($entry.Name -ceq '__pycache__' -or $entry.Extension -cin '.pyc','.pyo') { continue }
             if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Link inside skill: $($entry.FullName)" }
             $rel = $entry.FullName.Substring($Dir.Length + 1)
             if ($entry.PSIsContainer) {

@@ -8,7 +8,7 @@ Use the repository's requirements, PR description, issue, explicit user request 
 
 Use the depth the user requested or already approved in the delivery plan. If neither specifies a depth, use lite for narrow low-risk work and standard for a multi-component change. Adversarial is an explicit opt-in. Identify the applicable design variant (general, concept or detailed feature) or asset variant (general or UX). Use the project's own stage or domain rubric when supplied.
 
-Record binding acceptance items in the plan's `requirements` and `constraints` arrays. Put read-only specifications, rubrics, relevant lessons and affected consumers in `evidencePaths`. Keep authorized repair targets in `paths`. For a change review, the lead obtains the selected diff and baseline and includes comparison evidence in the packet. A reviewer with only the current files can assess current behavior, but needs baseline evidence to attribute a regression or dismiss a claim as pre-existing.
+Record binding acceptance items in the plan's `requirements` and `constraints` arrays. If the project maintains a lessons repository or learning workflow, read the lessons relevant to this change. Include relevant lesson files with read-only specifications, rubrics and affected consumers in `evidencePaths`. Keep authorized repair targets in `paths`. For a change review, the lead obtains the selected diff and baseline and includes comparison evidence in the packet. A reviewer with only the current files can assess current behavior, but needs baseline evidence to attribute a regression or dismiss a claim as pre-existing.
 
 | Depth | Dispatch |
 | --- | --- |
@@ -18,7 +18,7 @@ Record binding acceptance items in the plan's `requirements` and `constraints` a
 
 ## Independent review
 
-Select the [orchestration backend](../orchestration/orchestrator.md) and use its assigned read-only reviewers. A borrowed or newly allocated Cindy reviewer follows team model defaults. For other backends prefer a separate reviewer family when available. Do not forward private material to another service without permission. If no independent reviewer is available, ask before switching to a labeled single-agent pass. Queue assignments when capacity is limited.
+Select the [orchestration backend](../orchestration/orchestrator.md) and assign read-only reviewers. When selecting a model, follow the [shared reviewer selection order](../orchestration/executor.md). Cindy creates reviewers for this review and reuses its own bindings for retries and confirmations. Obtain permission before forwarding private material or switching to a single-agent pass. Queue assignments when capacity is limited.
 
 Give each reviewer the target, baseline or supplied diff, readable intent sources, one lens, the shared evidence policy, requested focus and response contract below. For a merged session enumerate all assigned lenses. Resume only the matching session for the same review, lens and revision history. Never resume an implicit “last session”. Use read-only workers, bounded waits and owned temporary paths. Keep one writer for fixes and the report.
 
@@ -42,6 +42,6 @@ Use the project's report convention when present. For continuing multi-round wor
 
 Before requesting a decision, write the evidence, practical options, affected users or acceptance items, and the cost of deferring in the report. Identify which repairs can proceed independently. Present changes to protected requirements as a separate diff for approval. On resume, recover the latest completed round and its decision. A deferred item stays visible at handoff.
 
-When the project keeps delivery notes, update actual outputs, deviations, their causes and disposition. Pass reusable lessons to its learning process and refresh an existing index when required. Validate the final report and updated notes against repository conventions. At handoff give the report location, terminal status, rounds, distinct fixes and verification, dismissals by count, and decisions still needed.
+When the project keeps delivery notes, update actual outputs, deviations, their causes and disposition. Validate the final report and updated notes against repository conventions. If the project maintains a lessons repository or learning workflow, hand off reusable lessons from the review with their evidence and refresh its existing index when required. At handoff give the report location, terminal status, rounds, distinct fixes and verification, dismissals by count, and decisions still needed.
 
 Offer an explanation and optional teach-back for a refinement handoff. The explanation covers the original intent, key decisions, demonstrated result and deviations. Give context before any single- or multiple-choice questions, with at least three plausible options and a unique correct answer set. Give a hint and retest missed items until all are understood. Keep the exercise in conversation. Remove only temporary sessions, worktrees and files owned by a completed review. Keep private resume state while waiting on a decision.

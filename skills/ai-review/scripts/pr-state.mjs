@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const prFields = [
@@ -92,6 +94,26 @@ function latestActivity(headDate, viewer, comments, reviews, threads, checks) {
   return latest;
 }
 
+export function evaluateGates({pr, headDate, viewer, comments, reviews, threads, checks, behind,
+  reactionGroups, allowNoChecks = false, now = Date.now()}) {
+  const latest = latestActivity(headDate, viewer, comments, reviews, threads, checks);
+  const quietSeconds = Math.floor((now - latest) / 1000);
+  const reactions = Object.fromEntries(reactionGroups.map(group => [group.content, group.reactors.totalCount]));
+  return {
+    checks_ok: (checks.length > 0 || allowNoChecks) && checks.every(check => ['pass', 'skipping'].includes(check.bucket)),
+    behind_by: behind,
+    unresolved_threads: threads.filter(thread => !thread.isResolved).length,
+    last_activity: new Date(latest).toISOString(),
+    quiet_seconds: quietSeconds,
+    quiet_10_minutes: quietSeconds >= 600,
+    reactions,
+    positive_without_eyes: Boolean(reactions.THUMBS_UP) && !reactions.EYES,
+    merge_ready: !pr.isDraft && behind === 0 && pr.mergeable === 'MERGEABLE' &&
+      ['CLEAN', 'HAS_HOOKS'].includes(pr.mergeStateStatus) &&
+      !['REVIEW_REQUIRED', 'CHANGES_REQUESTED'].includes(pr.reviewDecision),
+  };
+}
+
 async function snapshot(repo, prNumber, options) {
   const readPR = () => json(['pr', 'view', String(prNumber), '--repo', repo, '--json', prFields]);
   const start = await readPR();
@@ -130,23 +152,8 @@ async function snapshot(repo, prNumber, options) {
   for (const key of ['headRefOid', 'baseRefOid', 'headRefName', 'baseRefName']) {
     if (current[key] !== start[key]) throw new Error('PR revision changed during snapshot; refresh');
   }
-  const latest = latestActivity(head.committedDate, viewer, comments, reviews, threads, checks);
-  const quietSeconds = Math.floor((Date.now() - latest) / 1000);
-  const reactions = Object.fromEntries(pr.reactionGroups.map(group => [group.content, group.reactors.totalCount]));
-  const gates = {
-    checks_ok: (checks.length > 0 || options['allow-no-checks']) &&
-      checks.every(check => ['pass', 'skipping'].includes(check.bucket)),
-    behind_by: behind,
-    unresolved_threads: threads.filter(thread => !thread.isResolved).length,
-    last_activity: new Date(latest).toISOString(),
-    quiet_seconds: quietSeconds,
-    quiet_10_minutes: quietSeconds >= 600,
-    reactions,
-    positive_without_eyes: Boolean(reactions.THUMBS_UP) && !reactions.EYES,
-    merge_ready: !current.isDraft && behind === 0 && current.mergeable === 'MERGEABLE' &&
-      ['CLEAN', 'HAS_HOOKS'].includes(current.mergeStateStatus) &&
-      !['REVIEW_REQUIRED', 'CHANGES_REQUESTED'].includes(current.reviewDecision),
-  };
+  const gates = evaluateGates({pr: current, headDate: head.committedDate, viewer, comments, reviews, threads,
+    checks, behind, reactionGroups: pr.reactionGroups, allowNoChecks: options['allow-no-checks']});
   return { pr: current, terminal: false, viewer, checks, gates, threads, reviews, comments };
 }
 
@@ -183,9 +190,11 @@ async function main() {
   console.log(JSON.stringify(await snapshot(repo, prNumber, values), null, 2));
 }
 
-try {
-  await main();
-} catch (error) {
-  console.error('Cannot verify PR state: ' + error.message);
-  process.exitCode = 1;
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+  try {
+    await main();
+  } catch (error) {
+    console.error('Cannot verify PR state: ' + error.message);
+    process.exitCode = 1;
+  }
 }

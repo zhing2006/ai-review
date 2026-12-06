@@ -58,7 +58,7 @@ Set-Location ai-review
 
 本地审查按以下顺序选择首个可用的后端：
 
-1. [Cindy 协同](skills/ai-review/references/orchestration/executor-cindy.md)优先复用团队中已打开、空闲的审查者，人数不足时按团队默认模型创建。借用的审查者在收尾后保持打开。
+1. [Cindy 协同](skills/ai-review/references/orchestration/executor-cindy.md)为本次审查创建审查员，重试与确认轮可复用。选型覆盖已连接位置和可用插件引擎，优先选择不同家族的旗舰，再尝试其他不同家族模型，最后才用实现者的原模型。同家族回退会记入报告。
 2. [Orca 多窗口](skills/ai-review/references/orchestration/executor-orca.md)向审查窗格派发任务，核对任务和派发回执。
 3. [通用子智能体](skills/ai-review/references/orchestration/executor-subagent.md)通过宿主接口启动独立的 SubAgent。
 

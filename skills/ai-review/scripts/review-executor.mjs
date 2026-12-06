@@ -115,25 +115,35 @@ function launch(command, args, cwd, input, timeout) {
   return new Promise((done, fail) => {
     const child = spawn(executable, argv, { cwd, env, windowsHide: true, detached: process.platform !== 'win32',
       stdio: ['pipe', 'pipe', 'pipe'] });
-    let stdout = '', stderr = '', timedOut = false;
+    let stdout = '', stderr = '', stopReason;
     child.stdout.setEncoding('utf8').on('data', part => { stdout += part; });
     child.stderr.setEncoding('utf8').on('data', part => { stderr = (stderr + part).slice(-4096); });
     child.stdin.on('error', () => {}); // A rejected CLI can close stdin before the prompt is consumed.
     child.stdin.end(input + '\n');
-    const timer = setTimeout(() => {
-      timedOut = true;
+    function stop(reason) {
+      if (stopReason) return;
+      stopReason = reason;
       if (!child.pid) return;
       if (process.platform === 'win32') {
         const killer = spawn('taskkill.exe', ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' });
         killer.on('error', () => child.kill());
+        killer.on('exit', code => { if (code !== 0) child.kill(); });
       } else {
         try { process.kill(-child.pid, 'SIGKILL'); } catch { child.kill(); }
       }
-    }, timeout * 1000);
-    child.on('error', error => { clearTimeout(timer); fail(error); });
+    }
+    const timer = setTimeout(() => stop('Reviewer timed out'), timeout * 1000);
+    const handlers = new Map();
+    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+      const handler = () => stop('Review interrupted by ' + signal);
+      handlers.set(signal, handler);
+      process.on(signal, handler);
+    }
+    child.on('error', fail);
     child.on('close', code => {
       clearTimeout(timer);
-      if (timedOut) return fail(new Error('Reviewer timed out'));
+      for (const [signal, handler] of handlers) process.removeListener(signal, handler);
+      if (stopReason) return fail(new Error(stopReason));
       if (code !== 0) return fail(new Error(stderr.trim() || 'Reviewer exited with code ' + code));
       done(stdout);
     });
