@@ -6,7 +6,7 @@ One [Agent Skill](skills/ai-review/SKILL.md) for local review, root-cause repair
 
 ## Install
 
-Clone this repository and run either launcher. Python 3.9+ is required. The installer works offline from the checkout. GitHub follow-up additionally uses Git and an authenticated [GitHub CLI](https://cli.github.com/).
+Clone this repository and run the Shell or PowerShell installer. Both install directly from the checkout and work offline. The review orchestrator, CLI executor and [PR status helper](skills/ai-review/scripts/pr-state.mjs) use Node.js 20+ with no npm packages. GitHub follow-up also uses Git and an authenticated [GitHub CLI](https://cli.github.com/).
 
 ```sh
 git clone https://github.com/zhing2006/ai-review.git
@@ -56,6 +56,12 @@ Ask the agent directly or explicitly invoke the skill: Claude Code and AGY use `
 - “Follow GitHub PR #42. Address justified feedback, monitor checks and tell me when it is ready.”
 - “Review this design from an adversarial perspective. Report problems that affect user decisions or downstream implementation.”
 
-Local review can use multiple independent reviewers when the host supports them. PR follow-up can repair, reply, resolve, sync the base and monitor CI when authorized. The skill reports merge readiness; approval and merging require separate authorization.
+Local review uses the first available backend in this order:
+
+1. [Cindy collaboration](skills/ai-review/references/orchestration/executor-cindy.md) reuses available team reviewers, creates missing slots with the team model defaults and leaves borrowed reviewers open.
+2. [Orca multi-window](skills/ai-review/references/orchestration/executor-orca.md) dispatches to reviewer panes and matches task and dispatch receipts.
+3. [Generic SubAgents](skills/ai-review/references/orchestration/executor-subagent.md) spawns independent reviewers using the host's native worker interface.
+
+The [orchestrator](skills/ai-review/references/orchestration/orchestrator.md) persists revision-bound assignments, retries, decisions and confirmation rounds. A worker uses the [executor](skills/ai-review/references/orchestration/executor.md) to produce a host prompt or invoke an authorized reviewer CLI. PR follow-up can repair, reply, resolve, sync the base and monitor CI when authorized. Approval and merging require separate authorization.
 
 [MIT license](LICENSE).

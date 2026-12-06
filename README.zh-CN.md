@@ -6,7 +6,7 @@
 
 ## 安装
 
-克隆本仓库，任选一个安装脚本。需要 Python 3.9 或更新版本。安装器从本地仓库读取文件，可离线使用。跟进 GitHub 拉取请求还需要 Git 和已登录的 [GitHub CLI](https://cli.github.com/)。
+克隆本仓库，运行 Shell 或 PowerShell 安装脚本即可离线安装。编排器、命令行执行器和 [PR 状态查询脚本](skills/ai-review/scripts/pr-state.mjs) 使用 Node.js 20 或更新版本，无需安装 npm 包。跟进 GitHub 拉取请求还需要 Git 和已登录的 [GitHub CLI](https://cli.github.com/)。
 
 ```sh
 git clone https://github.com/zhing2006/ai-review.git
@@ -56,6 +56,12 @@ Set-Location ai-review
 - “跟进 GitHub PR #42，处理成立的意见，盯到 CI 完成，告诉我什么时候可以合并。”
 - “用对抗视角审查这个策划案，列出会影响用户决策或下游制作的问题。”
 
-宿主具备相应能力时，本地审查可派发多个独立审查者。PR 跟进可在授权范围内修复、回复、解决讨论、同步目标分支并监控 CI。技能会报告合并条件；提交批准或执行合并需要单独授权。
+本地审查按以下顺序选择首个可用的后端：
+
+1. [Cindy 协同](skills/ai-review/references/orchestration/executor-cindy.md)优先复用团队中已打开、空闲的审查者，人数不足时按团队默认模型创建。借用的审查者在收尾后保持打开。
+2. [Orca 多窗口](skills/ai-review/references/orchestration/executor-orca.md)向审查窗格派发任务，核对任务和派发回执。
+3. [通用子智能体](skills/ai-review/references/orchestration/executor-subagent.md)通过宿主接口启动独立的 SubAgent。
+
+[编排器](skills/ai-review/references/orchestration/orchestrator.md)记录绑定版本的任务、重试、决议和确认轮。[执行器](skills/ai-review/references/orchestration/executor.md)生成宿主任务提示词，或调用已获授权的命令行审查者。PR 跟进可在授权范围内修复、回复、解决讨论、同步目标分支并监控 CI。提交批准或执行合并需要单独授权。
 
 [MIT 许可证](LICENSE)。
