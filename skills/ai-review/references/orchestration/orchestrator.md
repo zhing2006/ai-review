@@ -17,7 +17,7 @@ A refusal, permission error or lost worker after selection is a blocker or a ret
 From the installed skill directory, run `node scripts/review-orchestrator.mjs --help`. Choose a **new** private round directory outside the review targets; its parent must exist. Use an ignored or temporary location. Paths in the plan are relative to its workspace. A relative workspace is resolved against the coordinator's current directory.
 
 ```json
-{"workspace":"/path/to/project","domain":"code","depth":"standard","mode":"repair","paths":["src/import.js"],"evidencePaths":["docs/import.md","src/batch.js"],"intent":"A failed import preserves the last accepted configuration.","requirements":["Retry after a parse failure uses the last accepted configuration."],"constraints":["Existing exports must still load."],"focus":"retry behavior"}
+{"workspace":"/path/to/project","domain":"code","mode":"repair","paths":["src/import.js"],"evidencePaths":["docs/import.md","src/batch.js"],"intent":"A failed import preserves the last accepted configuration.","requirements":["Retry after a parse failure uses the last accepted configuration."],"constraints":["Existing exports must still load."],"focus":"retry behavior"}
 ```
 
 Write a UTF-8 plan and prepare it:
@@ -31,7 +31,7 @@ Substitute the selected backend. Code uses the `generic` variant. Design support
 
 Put the review targets in `paths`, an inline `diff`, or both. The default `mode` is `review`. Select `repair` only when the user authorizes fixes. In repair mode writes are bounded by the original authorized targets. Put read-only acceptance sources and affected callers in `evidencePaths`, including read-only exceptions within a target directory. Put individual acceptance items in `requirements` and mandatory restrictions in `constraints`. Both path lists participate in the revision fingerprint. Directory traversal records files and link entries. List a linked referent explicitly to bind its contents.
 
-Lite combines intent and the primary lens in one job. Standard and adversarial dispatch distinct jobs. Run as many independent jobs as the host/user permits and queue the rest. One worker with limited capacity may take successive jobs, keeping their envelopes separate.
+Omit `depth` to use `lite` for a new review or inherit the previous round's depth with `--previous`. Lite combines intent and the primary lens in one job for one reviewer. Set `depth` to `standard` or `adversarial` only when the user or an approved plan specifies it. These depths dispatch distinct jobs. Run as many independent jobs as the host/user permits and queue the rest. One worker with limited capacity may take successive jobs, keeping their envelopes separate.
 
 ## Dispatch and receive
 

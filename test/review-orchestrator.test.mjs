@@ -11,7 +11,7 @@ const finding = {kind: 'actionable', severity: 'major', location: 'config.txt', 
   evidence: 'Invalid input clears the previous value', impact: 'The next read returns empty',
   action: 'Commit the value only after validation', verify: 'Retry with invalid input and read the prior value'};
 
-function fixture(t, overrides = {}) {
+function fixture(t, overrides = {}, backend = 'subagent') {
   const root = mkdtempSync(join(tmpdir(), 'ai-review-round-'));
   t.after(() => rmSync(root, {recursive: true, force: true}));
   const workspace = join(root, 'workspace');
@@ -35,10 +35,10 @@ function fixture(t, overrides = {}) {
   function prepare(round = 1, ...flags) {
     const file = json('plan', {...plan, changes: round === 1 ? '' : 'Moved validation before commit'});
     const prior = round === 1 ? [] : ['--previous', join(root, 'r' + (round - 1))];
-    return run(round, 'prepare', '--backend', 'subagent', '--plan', file, ...prior, ...flags);
+    return run(round, 'prepare', '--backend', backend, '--plan', file, ...prior, ...flags);
   }
-  function claim(round = 1) {
-    const {task} = run(round, 'claim', '--job', 'j01');
+  function claim(round = 1, job = 'j01') {
+    const {task} = run(round, 'claim', '--job', job);
     return JSON.parse(readFileSync(task, 'utf8'));
   }
   function record(round, packet, perspectives) {
@@ -59,7 +59,7 @@ function fixture(t, overrides = {}) {
       action: 'verified', changes: 'Validated before updating state', verification: 'Retry preserved the prior value',
     }));
   }
-  return {target, run, prepare, claim, record, reportFinding, finalize, settle};
+  return {target, plan, run, prepare, claim, record, reportFinding, finalize, settle};
 }
 
 function block(packet, lens, findings = []) {
@@ -71,6 +71,27 @@ function block(packet, lens, findings = []) {
 }
 
 const accept = id => ({id, action: 'accept', reason: 'Confirmed on the supported input path'});
+
+test('Cindy asset reviews default to one lite job when depth is omitted', t => {
+  const f = fixture(t, {domain: 'assets', depth: undefined, mode: 'review'}, 'cindy');
+  assert.deepEqual(f.prepare().jobs.map(j => j.lenses), [['intent-alignment', 'asset-spec']]);
+  assert.equal(f.claim().depth, 'lite');
+});
+
+test('a confirmation round inherits the approved depth when omitted', t => {
+  const f = fixture(t, {depth: 'standard'});
+  const {jobs} = f.prepare();
+  for (const job of jobs) {
+    const packet = f.claim(1, job.id);
+    const [lens] = packet.lenses;
+    f.record(1, packet, [block(packet, lens, lens === 'correctness' ? [finding] : [])]);
+  }
+  f.finalize(1, accept(f.run(1, 'status').candidates[0].id));
+  f.settle(1);
+  delete f.plan.depth;
+  assert.deepEqual(f.prepare(2).jobs.map(j => j.lenses), jobs.map(j => j.lenses));
+  assert.equal(f.claim(2).depth, 'standard');
+});
 
 test('standard code review dispatches intent and three independent domain jobs', t => {
   const state = fixture(t, {depth: 'standard'}).prepare();

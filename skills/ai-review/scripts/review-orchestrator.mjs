@@ -108,7 +108,8 @@ async function prepare(dir, options) {
   const input = await readJSON(options.plan);
   const prior = options.previous ? await readJSON(path.join(options.previous, 'round.json')) : null;
   const workspace = await realpath(path.resolve(input.workspace || '.'));
-  const depth = input.depth || 'standard', domain = input.domain || 'code', variant = input.variant || 'generic';
+  const depth = input.depth || prior?.plan.depth || 'lite';
+  const domain = input.domain || 'code', variant = input.variant || 'generic';
   if (!Object.hasOwn(domainLenses, domain) || !Object.hasOwn(domainLenses[domain], variant) ||
       !['lite','standard','adversarial'].includes(depth)) throw new Error('Invalid domain, variant or depth');
   if (typeof input.intent !== 'string' || !input.intent.trim() || !Array.isArray(input.paths ?? [])) throw new Error('Specify intent and a paths array or diff');
