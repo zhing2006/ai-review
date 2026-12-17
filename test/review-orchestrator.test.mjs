@@ -78,6 +78,22 @@ test('Cindy asset reviews default to one lite job when depth is omitted', t => {
   assert.equal(f.claim().depth, 'lite');
 });
 
+test('a review-only agent completes a lite round directly without a worker binding', t => {
+  const f = fixture(t, {depth: undefined, mode: 'review'}, 'self');
+  const {backend, jobs} = f.prepare();
+  assert.equal(backend, 'self');
+  assert.deepEqual(jobs.map(j => j.lenses), [['intent-alignment', 'correctness']]);
+  const state = f.finalize(1, accept(f.reportFinding(1)));
+  assert.equal(state.state, 'needs-attention');
+  assert.deepEqual(state.jobs[0].binding, {});
+});
+
+for (const overrides of [{mode: 'repair'}, {mode: 'review', depth: 'standard'}, {mode: 'review', depth: 'adversarial'}]) {
+  test('direct review rejects ' + JSON.stringify(overrides), t => {
+    assert.throws(() => fixture(t, overrides, 'self').prepare(), /Direct review supports only lite depth in review mode/);
+  });
+}
+
 test('a confirmation round inherits the approved depth when omitted', t => {
   const f = fixture(t, {depth: 'standard'});
   const {jobs} = f.prepare();

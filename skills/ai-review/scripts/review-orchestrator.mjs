@@ -19,7 +19,7 @@ const domainLenses = {
     ux: ['ux-contract', 'task-flow', 'visual-consistency', 'export-and-runtime', 'accessibility'],
   },
 };
-const backends = ['cindy', 'orca', 'subagent'];
+const backends = ['self', 'cindy', 'orca', 'subagent'];
 const protectedCategories = new Set(['security','data-integrity','irreversible-action','binding-requirement']);
 
 function inside(parent, child) {
@@ -104,7 +104,7 @@ async function resolvePaths(entries, workspace, statePath) {
 }
 
 async function prepare(dir, options) {
-  if (!backends.includes(options.backend)) throw new Error('Select the probed backend: cindy, orca or subagent');
+  if (!backends.includes(options.backend)) throw new Error('Select self for a direct review or the probed backend: cindy, orca or subagent');
   const input = await readJSON(options.plan);
   const prior = options.previous ? await readJSON(path.join(options.previous, 'round.json')) : null;
   const workspace = await realpath(path.resolve(input.workspace || '.'));
@@ -126,6 +126,9 @@ async function prepare(dir, options) {
     }
   }
   if (!['review','repair'].includes(mode)) throw new Error('mode must be review or repair');
+  if (options.backend === 'self' && (depth !== 'lite' || mode !== 'review')) {
+    throw new Error('Direct review supports only lite depth in review mode; select a separate reviewer');
+  }
   if (!paths.length && !input.diff?.trim()) throw new Error('Empty review target');
   const plan = { workspace, depth, domain, variant, mode, paths, evidencePaths, requirements, diff: input.diff || '',
     intent: input.intent, constraints, focus: input.focus || '', changes: input.changes || '' };
@@ -351,7 +354,7 @@ try {
     .concat([['continue-lite',{type:'boolean'}],['help',{type:'boolean',short:'h'}]])) });
   if (values.help || !action || action === '--help' || action === '-h') {
     console.log('node review-orchestrator.mjs prepare|status|claim|bind|record|fail|finalize|settle --state DIR');
-    console.log('prepare --backend cindy|orca|subagent --plan FILE [--previous DIR] [--continue-lite]');
+    console.log('prepare --backend self|cindy|orca|subagent --plan FILE [--previous DIR] [--continue-lite]');
     console.log('claim --job ID; bind/record/fail --job ID --ticket ID --binding FILE / --result FILE / --category TYPE --reason TEXT');
     console.log('finalize [--decisions FILE]; settle --outcome FILE; status is read-only.');
   } else {

@@ -56,9 +56,9 @@ Ask the agent directly or explicitly invoke the skill: Claude Code and AGY use `
 - “Follow GitHub PR #42. Address justified feedback, monitor checks and tell me when it is ready.”
 - “Review this design from an adversarial perspective. Report problems that affect user decisions or downstream implementation.”
 
-Local reviews default to `lite`. One independent reviewer checks intent and the primary domain perspective. Request `standard` or `adversarial` for additional perspectives in separate jobs.
+Local reviews default to `lite`. One independent reviewer checks intent and the primary domain perspective. An agent that only reviews and did not develop the target does this itself without starting another agent. Request `standard` or `adversarial` for additional perspectives in separate jobs.
 
-Local review uses the first available backend in this order:
+When a separate reviewer is needed, local review uses the first available backend in this order:
 
 1. [Cindy collaboration](skills/ai-review/references/orchestration/executor-cindy.md) creates reviewers for this review and reuses them for retries and confirmation rounds. Across connected locations and available plugin engines, it prefers a different-family flagship, tries other different-family models next and uses the implementer's exact model last. It reports any same-family fallback.
 2. [Orca multi-window](skills/ai-review/references/orchestration/executor-orca.md) dispatches to reviewer panes and matches task and dispatch receipts.

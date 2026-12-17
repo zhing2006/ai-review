@@ -4,11 +4,20 @@ The lead selects the transport, freezes the scope, assigns lenses, validates rec
 
 ## Select the backend before dispatch
 
-Probe in order and stop on the first success. Record the selection. A command merely being installed is not a successful probe.
+First decide whether the current agent can review directly. Select `self`, skip the probes and start no other agent when all of these hold:
+
+- The depth is `lite`.
+- This agent's role is review only. Another agent or person owns the repairs.
+- This agent did not write or repair the target, including earlier in a resumed session.
+- The user did not ask for a separate or additional reviewer.
+
+Follow [direct review](#direct-review). If authorship is unclear, use a separate reviewer.
+
+Otherwise probe in order and stop on the first success. Record the selection. A command merely being installed is not a successful probe.
 
 1. Discover Cindy's `cindy_orca` MCP tool `get_workspace_info` and call it. A valid workspace selects [Cindy collaboration](executor-cindy.md).
 2. Otherwise run `orca terminal list --json`. A valid Orca workspace selects [Orca multi-window](executor-orca.md). Use the current coordinator handle, or identify the intended one before dispatch.
-3. Otherwise use [native SubAgents](executor-subagent.md). Spawn an independent reviewer for a lite round too. If the host cannot spawn one, explain the missing capability and offer an authorized external reviewer or an explicitly labeled non-independent pass.
+3. Otherwise use [native SubAgents](executor-subagent.md). A lite round that reaches this step also needs a spawned independent reviewer. If the host cannot spawn one, explain the missing capability and offer an authorized external reviewer or an explicitly labeled non-independent pass.
 
 A refusal, permission error or lost worker after selection is a blocker or a retry on that backend. Do not silently open more permissive workers elsewhere.
 
@@ -41,6 +50,16 @@ All commands below take `--state DIR`. Only the lead writes the state directory.
 2. Persist private transport identifiers with `bind --job j01 --ticket T --binding binding.json`. It accepts a JSON object (for example `{"workerId":"...","session":"..."}`). Record allocation and dispatch receipts as soon as they exist. Never store credentials.
 3. Save the full returned JSON to a private file. `record --job j01 --ticket T --result response.json` checks the run, job, ticket, fingerprint and lens results. An intent packet includes six coverage categories and one ID per declared requirement and constraint. Supply evidence for each required check. The ledger retains each valid lens from a partial response. Retry a `pending` job using its next ticket and newly generated task, which lists only the remaining lenses. A `done` job has returned all its assigned lenses. A `failed` job keeps any valid lenses it returned before exhaustion.
 4. For an execution/transport failure use `fail --job j01 --ticket T --category transient|malformed|terminal --reason TEXT`. Use backoff for transient failures and respect any retry hint. Each job has at most three attempts and at most two malformed responses. Credentials, permission, unavailable model or hard quota failures require intervention. Do not repeat them as transient failures.
+
+### Direct review
+
+The current agent is first the reviewer, then the lead.
+
+1. Prepare with `--backend self`. The script accepts it only for `lite` depth in `review` mode. Claim `j01`, generate the prompt with [the executor](executor.md) and follow the packet yourself. There is no worker to create or bind.
+2. Keep the targets read-only. Cover both lenses, save the full response JSON to a private file and `record` it.
+3. Recheck each candidate at its location, then adjudicate, finalize and report as usual. Give the execution mode as direct review and name the model.
+
+Review later revisions from the developer the same way. Once this agent repairs the target, use a separate reviewer for subsequent rounds.
 
 ## Adjudicate and resume
 

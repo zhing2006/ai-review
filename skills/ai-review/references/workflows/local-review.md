@@ -12,13 +12,15 @@ Record binding acceptance items in the plan's `requirements` and `constraints` a
 
 | Depth | Dispatch |
 | --- | --- |
-| Lite | One reviewer checks intent plus the primary domain lens. Keep separate conclusions for both. |
+| Lite | One reviewer checks intent plus the primary domain lens. Keep separate conclusions for both. A review-only agent that did not develop the target is this reviewer. |
 | Standard | Check intent, correctness and the domain-specific lenses implicated by the change. |
 | Adversarial | Add the relevant failure-mode lenses from the perspective guide. Seek counterexamples with actual triggers. |
 
 ## Independent review
 
-Select the [orchestration backend](../orchestration/orchestrator.md) and assign read-only reviewers. When selecting a model, follow the [shared reviewer selection order](../orchestration/executor.md). Cindy creates reviewers for this review and reuses its own bindings for retries and confirmations. Obtain permission before forwarding private material or switching to a single-agent pass. Queue assignments when capacity is limited.
+For a lite round, first check whether [direct review](../orchestration/orchestrator.md#direct-review) applies. If it does, the current agent reviews the target itself and the worker instructions below do not apply.
+
+Otherwise select the [orchestration backend](../orchestration/orchestrator.md) and assign read-only reviewers. When selecting a model, follow the [shared reviewer selection order](../orchestration/executor.md). Cindy creates reviewers for this review and reuses its own bindings for retries and confirmations. Obtain permission before forwarding private material, or before switching to a single-agent pass when direct review does not apply. Queue assignments when capacity is limited.
 
 Give each reviewer the target, baseline or supplied diff, readable intent sources, one lens, the shared evidence policy, requested focus and response contract below. For a merged session enumerate all assigned lenses. Resume only the matching session for the same review, lens and revision history. Never resume an implicit “last session”. Use read-only workers, bounded waits and owned temporary paths. Keep one writer for fixes and the report.
 
